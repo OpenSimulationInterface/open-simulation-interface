@@ -547,6 +547,11 @@ message Lane
 
             // The height of the water film on top of the surface in mm.
             //
+            // The height is measured from the peaks of the surface texture
+            // (see \c surface_texture) to the water surface, averaged over
+            // the lane. Water stored inside the texture below its peaks is
+            // not included, as it is not available for splash and spray.
+            //
             // Unit: mm
             //
             // \rules
@@ -623,6 +628,11 @@ message Lane
             // texture or fine roughness [1] measures only wavelengths below
             // 0.5 m. It is given as the standard height deviation of fine
             // roughness
+            //
+            // The height deviation is measured in the z direction of the road
+            // surface, i.e. perpendicular to it. It therefore also determines
+            // how much water the texture can store below its peaks before a
+            // water film (see \c surface_water_film) forms on top of it.
             //
             // Unit: m
             //
