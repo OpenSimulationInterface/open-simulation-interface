@@ -255,13 +255,19 @@ Any other role not covered by the current values.
 `meta-data`::::
 Arbitrary meta-data related to other content in the trace file.
 
-`openlabel`::::
-ASAM OpenLabel data related to other content in the trace file.
+`label-data`::::
+Labeling data related to other content in the trace file.
 
-`opendrive`::::
-ASAM OpenDRIVE map data related to other content in the trace file.
+`map-data`::::
+Map data related to other content in the trace file.
+
+`net.asam.osi.trace.additional-data-channel.mime-type`:::
+The MIME type of the data stored in the additional data channel.
 
 The following recommended entries are defined by {THIS_STANDARD}:
+
+`net.asam.osi.trace.additional-data-channel.format_version`:::
+The version of the format used in creating the data of this additional data channel, if applicable.
 
 `net.asam.osi.trace.additional-data-channel.protobuf_version`:::
 The version of the protobuf implementation used in creating the data of this additional data channel, if it is using protobuf encoding.
