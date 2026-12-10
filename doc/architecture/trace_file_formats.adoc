@@ -219,3 +219,87 @@ If top-level messages that do not contain a timestamp field are stored in the tr
 
 `data`::
 The serialized OSI message data.
+
+[#sec-osi-trace-file-multi-additional-channel]
+=== Additional data channels
+
+An additional data channel is a data stream within the OSI multi channel trace file that contains additional data that is related to the OSI data in the multi channel trace file.
+
+Each additional data channel shall be described by a channel record in the summary section of the trace file with the following fields:
+
+`id`::
+A file-wide unique identifier for the channel.
+
+`schema_id`::
+The ID of the schema record that describes the message type of the channel.
+
+`topic`::
+A unique name for the channel within the trace file.
+
+`message_encoding`::
+The relevant message encoding value for the data stored in the channel.
+
+`metadata`::
+A map of additional meta-data for the channel.
+This map may contain arbitrary key-value pairs, however keys starting with `net.asam.osi` are reserved for use by {THIS_STANDARD}.
+It is strongly recommended to follow reverse domain name notation for custom meta-data keys to avoid conflicts.
+The following mandatory entries are defined by {THIS_STANDARD}:
+
+`net.asam.osi.trace.additional-data-channel.role`:::
+The role that the additional data in the channel has to the remaining channels in the trace file.
+Can be any of the following values:
+
+`other`::::
+Any other role not covered by the current values.
+
+`meta-data`::::
+Arbitrary meta-data related to other content in the trace file.
+
+`openlabel`::::
+ASAM OpenLabel data related to other content in the trace file.
+
+`opendrive`::::
+ASAM OpenDRIVE map data related to other content in the trace file.
+
+The following recommended entries are defined by {THIS_STANDARD}:
+
+`net.asam.osi.trace.additional-data-channel.protobuf_version`:::
+The version of the protobuf implementation used in creating the data of this additional data channel, if it is using protobuf encoding.
+This is a string in the format `major.minor.patch`, for example `3.17.3`.
+
+`net.asam.osi.trace.additional-channel.description`:::
+A human-readable description of the channel.
+
+`net.asam.osi.trace.additional-data-channel.related-topic`:::
+A reference to the topic name of another channel that the additional data in this channel is specifically related to.
+If the channel is related to multiple or all channels in the trace file, then this entry should be omitted.
+
+The channel record shall be stored in the summary section of the trace file, and shall be referenced by the additional data message records that are part of the channel.
+
+All messages in an additional data channel shall be stored in chunk records in the data section of the trace file.
+
+Each message record in a chunk record shall contain the following fields:
+
+`channel_id`::
+The ID of the channel that the message belongs to.
+
+`sequence`::
+Optional message counter to detect message gaps.
+If the relevant packaging layer or other source of messages provides a sequence number this can be used.
+Otherwise this should be set to zero to indicate that no reliable sequence number is available.
+
+For channels that contain time-series data, the message record shall also contain the following fields:
+
+`log_time`::
+This field is in nanoseconds and uses the same epoch as the `publish_time` field.
+It is used to determine the order of messages in the trace file, and provides for time-based random access to the data streams.
+Unless there is a specific reason to set this field to a different value, it should be set to the same value as `publish_time`, as this reflects the time flow of the OSI message stream.
+Only if recreation of the message stream with actual message transmission times is required, for example for asynchronous packaging layers, this field should be set to the simulation time when the message was enqueued for addition to the trace file.
+
+`publish_time`::
+The timestamp indicating the actual time the data pertains to.
+The field is in nanoseconds, with the epoch being the epoch of the OSI Timestamp data type.
+If data that does not contain a timestamp field are stored in the trace file, the `publish_time` field shall be set to the time when the message was enqueued for addition to the trace file.
+
+`data`::
+The serialized data.
