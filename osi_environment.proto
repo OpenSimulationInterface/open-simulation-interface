@@ -85,9 +85,9 @@ message EnvironmentalConditions
 
     // Description of the precipitation.
     //
-    // \note Deprecated: Use \c particulate_medium with a precipitation type
-    //       (for example \c ParticulateMedium::TYPE_RAIN) and
-    //       \c ParticulateMedium::precipitation_intensity instead. The
+    // \note Deprecated: Use \c particle_medium with a precipitation type
+    //       (for example \c ParticleMedium::TYPE_RAIN) and
+    //       \c ParticleMedium::precipitation_intensity instead. The
     //       discretized enum cannot distinguish the type of precipitation and
     //       cannot describe local phenomena. This field will be removed in
     //       OSI 4.0.
@@ -96,9 +96,9 @@ message EnvironmentalConditions
 
     // Description of the fog.
     //
-    // \note Deprecated: Use \c particulate_medium with
-    //       \c ParticulateMedium::TYPE_FOG and
-    //       \c ParticulateMedium::visibility_range instead. The discretized
+    // \note Deprecated: Use \c particle_medium with
+    //       \c ParticleMedium::TYPE_FOG and
+    //       \c ParticleMedium::visibility_range instead. The discretized
     //       enum cannot describe local phenomena like fog banks. This field
     //       will be removed in OSI 4.0.
     //
@@ -129,24 +129,24 @@ message EnvironmentalConditions
     //
     optional Sun sun = 12;
 
-    // Particulate media in the atmosphere, i.e. precipitation (rain, snow,
+    // Particle media in the atmosphere, i.e. precipitation (rain, snow,
     // hail, ...) and aerosols (fog, smoke, dust, ...).
     //
     // Each entry describes one medium, either homogeneously distributed in
     // the whole world or confined to a local volume (see
-    // \c ParticulateMedium::volume). Several entries may be present at the
+    // \c ParticleMedium::volume). Several entries may be present at the
     // same time, e.g. homogeneous rain together with a local fog bank.
     //
     // Where media overlap, their effects superimpose, i.e. the extinction
     // and backscatter caused by each medium add up.
     //
-    // An empty list means a clear atmosphere without any particulate medium.
+    // An empty list means a clear atmosphere without any particle medium.
     //
     // \note This field replaces the deprecated fields \c precipitation and
     //       \c fog. Consumers are expected to evaluate this field only and
     //       to ignore the deprecated fields.
     //
-    repeated ParticulateMedium particulate_medium = 13;
+    repeated ParticleMedium particle_medium = 13;
 
     // Definition of discretized precipitation states according to [1].
     // (I = Intensity of precipitation in mm per hour mm/h)
@@ -524,12 +524,12 @@ message EnvironmentalConditions
 }
 
 //
-// \brief A particulate medium in the atmosphere.
+// \brief A particle medium in the atmosphere.
 //
-// A particulate medium is a cloud of particles suspended in or falling
-// through the air, which attenuates and scatters electromagnetic waves. It
-// covers precipitation (rain, snow, hail, graupel, sleet) as well as
-// aerosols (fog, smoke, dust, sand, ash).
+// A particle medium is a cloud of particles suspended in or falling
+// through the air, which absorbs and scatters electromagnetic waves. It
+// covers precipitation (rain, snow, hail, graupel, rain and snow mixed,
+// ice pellets) as well as aerosols (fog, smoke, dust, sand, ash).
 //
 // The medium either fills the whole world homogeneously or is confined to a
 // local volume (see \c volume). Where several media overlap, their effects
@@ -537,18 +537,24 @@ message EnvironmentalConditions
 //
 // Which quantity describes the density of the medium depends on its type:
 // - Precipitation types (\c TYPE_RAIN, \c TYPE_SNOW, \c TYPE_HAIL,
-//   \c TYPE_GRAUPEL, \c TYPE_SLEET) are described by
-//   \c precipitation_intensity.
+//   \c TYPE_GRAUPEL, \c TYPE_RAIN_AND_SNOW, \c TYPE_ICE_PELLETS) are
+//   described by \c precipitation_intensity.
 // - Aerosol types (\c TYPE_FOG, \c TYPE_SMOKE, \c TYPE_DUST,
 //   \c TYPE_SAND, \c TYPE_ASH) are described by \c visibility_range. If
 //   \c visibility_range is not set, \c mass_concentration is used instead.
 //
+// A medium whose density is not described by the field required for its
+// type, i.e. a precipitation type without \c precipitation_intensity or an
+// aerosol type with neither \c visibility_range nor \c mass_concentration,
+// is invalid. Producers must not send such a medium. Consumers ignore it,
+// i.e. treat it as absent.
+//
 // The particle size distribution is not part of this message. Consumers use
 // a type specific default distribution.
 //
-message ParticulateMedium
+message ParticleMedium
 {
-    // The ID of the particulate medium.
+    // The ID of the particle medium.
     //
     // The ID allows to track a medium over time, e.g. a fog bank or a smoke
     // cloud that moves or changes its density.
@@ -565,23 +571,31 @@ message ParticulateMedium
     // homogeneously. This is the typical case for widespread rain or fog.
     //
     // If the volume is set, the medium only exists inside of it. The volume
-    // is the oriented bounding box given by \c BaseStationary::position,
-    // \c BaseStationary::orientation and \c BaseStationary::dimension in
-    // the global coordinate system. \c BaseStationary::base_polygon is
-    // ignored.
+    // is placed by \c BaseStationary::position and
+    // \c BaseStationary::orientation in the global coordinate system. Its
+    // shape is:
+    // - If \c BaseStationary::base_polygon is set, the prism that extends
+    //   the polygon along the z axis of the volume over the height of
+    //   \c BaseStationary::dimension, as defined by \c BaseStationary. This
+    //   allows refined shapes, e.g. a fog bank along a curved road.
+    // - Otherwise, the oriented bounding box given by
+    //   \c BaseStationary::dimension.
     //
-    // The box is the outer boundary of the medium. Towards its inside, the
-    // density rises across \c edge_width (see there).
+    // \c BaseStationary::bounding_box_section is ignored.
+    //
+    // The surface of the volume is the outer boundary of the medium. Towards
+    // its inside, the density rises across \c edge_width (see there).
     //
     optional BaseStationary volume = 2;
 
-    // The type of the particulate medium.
+    // The type of the particle medium.
     //
     optional Type type = 3;
 
     // The intensity of the precipitation, i.e. the height of the liquid
-    // water column falling per hour. For solid precipitation (snow, hail,
-    // graupel, sleet), this is the liquid water equivalent.
+    // water column falling per hour. For solid or mixed precipitation
+    // (snow, hail, graupel, rain and snow mixed, ice pellets), this is the
+    // liquid water equivalent.
     //
     // Describes the density of precipitation types. Ignored for aerosol
     // types.
@@ -618,6 +632,9 @@ message ParticulateMedium
     // set. Consumers convert it to an extinction using a type specific mass
     // extinction efficiency.
     //
+    // For \c TYPE_FOG, this is the liquid water content (LWC), which is
+    // usually given in g/m^3 in meteorology (1 g/m^3 = 0.001 kg/m^3).
+    //
     // Unit: kg/m^3
     //
     // \rules
@@ -628,11 +645,20 @@ message ParticulateMedium
 
     // The width of the transition zone at the boundary of \c volume.
     //
-    // The density of the medium rises linearly from zero at the boundary of
-    // the box to its full value at a distance of \c edge_width inside the
-    // box, measured perpendicular to the nearest face. A value of zero (or
-    // an unset value) means a sharp boundary. Ignored if \c volume is not
-    // set.
+    // The density of the medium rises linearly from zero at the surface of
+    // the volume to its full value at a distance of \c edge_width inside the
+    // volume. A value of zero (or an unset value) means a sharp boundary.
+    // Ignored if \c volume is not set.
+    //
+    // At a point inside the volume with the shortest distance d to its
+    // surface, the density is the full density times
+    // min(1, d / \c edge_width).
+    //
+    // \note If \c edge_width exceeds the largest distance any point inside
+    //       the volume has to its surface (for a box, half of its smallest
+    //       dimension), the full density is not reached anywhere inside the
+    //       volume. The density then peaks below its full value. Producers
+    //       should therefore choose \c edge_width at most this distance.
     //
     // Unit: m
     //
@@ -642,7 +668,7 @@ message ParticulateMedium
     //
     optional double edge_width = 7;
 
-    // Definition of particulate medium types.
+    // Definition of particle medium types.
     //
     enum Type
     {
@@ -670,9 +696,10 @@ message ParticulateMedium
         //
         TYPE_GRAUPEL = 5;
 
-        // Sleet, i.e. a mixture of rain and snow or ice pellets.
+        // Rain and snow mixed, i.e. rain and snow falling at the same time
+        // (in British English also called sleet).
         //
-        TYPE_SLEET = 6;
+        TYPE_RAIN_AND_SNOW = 6;
 
         // Fog or mist, i.e. small liquid water droplets suspended in the air.
         //
@@ -693,5 +720,12 @@ message ParticulateMedium
         // Volcanic ash.
         //
         TYPE_ASH = 11;
+
+        // Ice pellets, i.e. transparent balls of ice with a diameter of less
+        // than 5 mm, formed by raindrops that freeze while falling through a
+        // layer of cold air. Unlike \c TYPE_HAIL, they do not form in
+        // convective clouds by accretion. In US English also called sleet.
+        //
+        TYPE_ICE_PELLETS = 12;
     }
 }
