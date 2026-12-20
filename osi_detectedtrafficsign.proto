@@ -230,7 +230,7 @@ message DetectedTrafficSign
             //
             optional double probability = 1;
 
-            // The classification of one of more supplementary signs that
+            // The classification of one or more supplementary signs that
             // together define this candidate.
             //
             // \note IDs, which are referenced in this message, usually
