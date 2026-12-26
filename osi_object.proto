@@ -1088,6 +1088,10 @@ message MovingObject
         //
         optional Role role = 5;
 
+        // The state of the sound signals of the vehicle.
+        //
+        optional SoundState sound_state = 6;
+
         //
         // \brief The state of the lights of a vehicle.
         //
@@ -1233,6 +1237,38 @@ message MovingObject
                 // stronger braking).
                 BRAKE_LIGHT_STATE_STRONG = 4;
             }
+        }
+
+        //
+        // \brief The state of the sound signals of a vehicle.
+        //
+        // These are the sounds that a vehicle gives to other road users. The
+        // noise of the engine, the tires, and the wind is not covered.
+        //
+        // \note A signal that repeats, for example a siren, is on from its
+        // first to its last tone. The pauses in between do not change the
+        // state.
+        //
+        message SoundState
+        {
+            // True if the horn is on.
+            //
+            optional bool horn = 1;
+
+            // True if the siren of an emergency vehicle is on.
+            // Must be set only if a vehicle is allowed to use a siren.
+            //
+            optional bool siren = 2;
+
+            // True if the warning sound for reversing is on.
+            //
+            optional bool reversing_alarm = 3;
+
+            // True if the acoustic vehicle alerting system is on. This is the
+            // sound that electric and hybrid vehicles make at low speed, so
+            // that pedestrians can hear them.
+            //
+            optional bool acoustic_vehicle_alerting_system = 4;
         }
 
         // Definition of vehicle roles.
